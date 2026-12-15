@@ -239,11 +239,6 @@ public class RewriteValve extends ValveBase {
                         containerLog.trace("Add rule with pattern " + rule.getPatternString() + " and substitution " +
                                 rule.getSubstitutionString());
                     }
-                    for (int i = (conditions.size() - 1); i > 0; i--) {
-                        if (conditions.get(i - 1).isOrnext()) {
-                            conditions.get(i).setOrnext(true);
-                        }
-                    }
                     for (RewriteCond condition : conditions) {
                         if (containerLog.isTraceEnabled()) {
                             containerLog.trace("Add condition " + condition.getCondPattern() + " test " +
@@ -496,12 +491,13 @@ public class RewriteValve extends ValveBase {
 
                 // - chain (skip remaining chained rules if this one does not match)
                 if (rule.isChain() && newtest == null) {
-                    for (int j = i; j < rules.length; j++) {
-                        if (!rules[j].isChain()) {
-                            i = j;
-                            break;
-                        }
+                    // Skip the remaining rules in the chain, including the
+                    // terminal rule that does not have the chain flag set.
+                    int j = i + 1;
+                    while (j < rules.length && rules[j].isChain()) {
+                        j++;
                     }
+                    i = j;
                     continue;
                 }
                 // - last (stop rewriting here)
@@ -510,7 +506,7 @@ public class RewriteValve extends ValveBase {
                 }
                 // - next (redo again)
                 if (rule.isNext() && newtest != null) {
-                    i = 0;
+                    i = -1;
                     continue;
                 }
                 // - skip (n rules)
